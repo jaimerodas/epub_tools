@@ -9,13 +9,14 @@ module EpubTools
     # @return [Array] A key that sorts chapter filenames in reading order
     def sort_key(filename)
       basename = File.basename(filename, '.xhtml')
-      return [Float::INFINITY, ''] if basename == 'chapter_epilogue'
+      return [Float::INFINITY, 0, ''] if basename == 'chapter_epilogue'
 
-      if (m = basename.match(/_(\d+)_5\z/))
-        [m[1].to_f + 0.5, '']
-      else
-        [basename[/\d+/].to_f, basename[/\d+([a-z]*)\z/, 1].to_s]
-      end
+      number = basename[/\d+/].to_f
+      return [number, 1, ''] if basename.match?(/_\d+_5\z/)
+
+      # Within a number: the chapter itself (0), its continuation (1), then its lettered side chapters (2)
+      letters = basename[/\d+([a-z]*)\z/, 1].to_s
+      [number, letters.empty? ? 0 : 2, letters]
     end
 
     # Inserts +node+ into +parent+ before the first chapter that sorts after +filename+, so a chapter added

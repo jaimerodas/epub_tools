@@ -222,7 +222,25 @@ class AddChaptersReadingOrderTest < Minitest::Test
                  nav.xpath('//nav/ol/li/a').map(&:text)
   end
 
+  def test_continued_chapter_goes_before_side_chapters
+    write_chapter('chapter_1_5.xhtml', '<h1>Chapter 1.5</h1>')
+    EpubTools::AddChapters.new(chapters_dir: @chapters_dir, oebps_dir: @epub_dir).run
+
+    assert_equal %w[title chap1 chap1_5 chapter_1a chapter_1b chap2 chap3 chapter_epilogue], spine_idrefs
+    assert_equal %w[title.xhtml chapter_1.xhtml chapter_1_5.xhtml chapter_1a.xhtml chapter_1b.xhtml chapter_2.xhtml
+                    chapter_3.xhtml chapter_epilogue.xhtml], nav_hrefs
+  end
+
   private
+
+  def spine_idrefs
+    Nokogiri::XML(File.read(File.join(@epub_dir, 'package.opf'))).xpath('//xmlns:itemref').map { |i| i['idref'] }
+  end
+
+  def nav_hrefs
+    nav = Nokogiri::XML(File.read(File.join(@epub_dir, 'nav.xhtml'))).remove_namespaces!
+    nav.xpath('//nav/ol/li/a').map { |a| a['href'] }
+  end
 
   def write_chapter(name, body)
     File.write(File.join(@chapters_dir, name), "<html xmlns=\"http://www.w3.org/1999/xhtml\"><body>#{body}</body></html>")
